@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Pesagem - Recria</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header>
+  <h1>🐂 Controle de Pesagem — Recria</h1>
+  <nav>
+    <button class="tab-btn active" data-tab="pesagem">📋 Pesagem</button>
+    <button class="tab-btn" data-tab="dashboard">📊 Dashboard</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ===================== ABA PESAGEM ===================== -->
+  <section id="tab-pesagem" class="tab-content active">
+
+    <div class="card">
+      <h2>1. Dados do lote</h2>
+      <div class="grid-2">
+        <label>Cliente
+          <input type="text" id="cliente" placeholder="Ex: Vanilson">
+        </label>
+        <label>Produto
+          <input type="text" id="produto" placeholder="Ex: Fosquima Pro">
+        </label>
+        <label>Data da pesagem
+          <input type="date" id="dataPesagem">
+        </label>
+        <label>Lote / Categoria
+          <input type="text" id="nomeLote" placeholder="Ex: Lote Cabeceira 225Kg a 240Kg">
+        </label>
+        <label>Custo diário por animal (R$) <span class="opcional">opcional — usado no dashboard p/ calcular custo da @</span>
+          <input type="number" id="custoDiario" step="0.01" min="0" placeholder="Ex: 2.50">
+        </label>
+        <label>WhatsApp do destinatário <span class="opcional">opcional — só números, com DDD</span>
+          <input type="tel" id="whatsappNumero" placeholder="Ex: 5511999999999">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Pesagem dos animais</h2>
+      <p class="hint">Digite o peso, marque "doente" se for o caso e tecle <strong>Enter</strong> (ou clique em Adicionar). O número do animal é gerado automaticamente.</p>
+      <div class="quick-add">
+        <input type="number" id="pesoInput" placeholder="Peso (kg)" inputmode="decimal" step="0.1" autocomplete="off">
+        <label class="checkbox-label"><input type="checkbox" id="doenteInput"> 🤒 Doente</label>
+        <button id="btnAdicionar" class="btn-primary">+ Adicionar (Enter)</button>
+      </div>
+      <div class="table-wrap">
+        <table id="tabelaAnimais">
+          <thead><tr><th>Nº</th><th>Peso (kg)</th><th>Doente</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card stats-card">
+      <h2>📊 Resultado da pesagem do lote</h2>
+      <div class="stats-grid">
+        <div class="stat"><span class="stat-value" id="statQuantidade">0</span><span class="stat-label">Animais pesados</span></div>
+        <div class="stat"><span class="stat-value" id="statPesoTotal">0 Kg</span><span class="stat-label">Peso total do lote</span></div>
+        <div class="stat"><span class="stat-value" id="statPesoMedio">0 Kg</span><span class="stat-label">Peso médio do lote</span></div>
+        <div class="stat"><span class="stat-value" id="statArroba">0 @</span><span class="stat-label">Média em @ por animal</span></div>
+        <div class="stat"><span class="stat-value" id="statDoentes">0</span><span class="stat-label">Animais doentes</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Exportar / Enviar</h2>
+      <div class="actions-bar">
+        <button id="btnExportarExcel" class="btn-secondary">📥 Exportar em Excel</button>
+        <button id="btnEnviarWhatsapp" class="btn-whatsapp">💬 Enviar no WhatsApp</button>
+        <button id="btnNovoLote" class="btn-outline">🗑️ Novo lote (limpar)</button>
+      </div>
+      <p class="hint">Dica: o Excel exportado aqui é o arquivo que você deve subir na aba <strong>Dashboard</strong> para acompanhar o GMD do rebanho ao longo do tempo. Guarde os arquivos de cada pesagem (dia 0, 90 dias, etc).</p>
+    </div>
+
+  </section>
+
+  <!-- ===================== ABA DASHBOARD ===================== -->
+  <section id="tab-dashboard" class="tab-content">
+
+    <div class="card">
+      <h2>Importar pesagens (Excel)</h2>
+      <p class="hint">Envie os arquivos <strong>.xlsx</strong> exportados na aba Pesagem. Pode enviar quantas pesagens quiser — de qualquer lote, cliente ou data (dia 0, 90 dias, 180 dias...). O sistema agrupa tudo por cliente e data, e calcula o GMD entre as pesagens automaticamente.</p>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" multiple>
+      <div id="listaArquivos" class="file-list"></div>
+      <div class="actions-bar" id="dashboardActions" style="display:none">
+        <button id="btnLimparArquivos" class="btn-outline">🗑️ Limpar tudo</button>
+      </div>
+    </div>
+
+    <div class="card" id="dashboardVazio">
+      <p class="hint">Nenhuma planilha carregada ainda. Assim que você subir pelo menos uma pesagem, os gráficos e indicadores aparecem aqui. Para comparar o GMD ao longo do tempo, suba pesagens do mesmo cliente em datas diferentes (ex: pesagem do dia 0 e a de 90 dias depois).</p>
+    </div>
+
+    <div id="dashboardContent" style="display:none">
+
+      <div class="card">
+        <div class="grid-2">
+          <label>Cliente
+            <select id="filtroCliente"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-box"><h3>Evolução do peso médio (Kg)</h3><canvas id="chartPeso"></canvas></div>
+        <div class="chart-box"><h3>GMD entre pesagens (kg/dia/animal)</h3><canvas id="chartGMD"></canvas></div>
+        <div class="chart-box"><h3>@ produzida por período</h3><canvas id="chartArroba"></canvas></div>
+        <div class="chart-box"><h3>Animais doentes (%)</h3><canvas id="chartDoentes"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h2>Resumo por período — <span id="clienteSelecionadoLabel"></span></h2>
+        <div class="table-wrap">
+          <table id="tabelaResumo">
+            <thead><tr>
+              <th>Período</th><th>Dias</th><th>Peso inicial médio</th><th>Peso final médio</th>
+              <th>GMD (kg/dia)</th><th>@ produzida</th><th>Custo por @ (R$)</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="hint">Custo por @: calculado a partir do "Custo diário por animal" informado na pesagem (fórmula: custo diário × 30 ÷ GMD). Aparece como "—" quando o custo não foi informado.</p>
+      </div>
+
+      <div class="card" id="comparacaoClientes" style="display:none">
+        <h2>Comparação entre clientes</h2>
+        <div class="charts-grid">
+          <div class="chart-box"><h3>GMD médio (kg/dia)</h3><canvas id="chartCompGMD"></canvas></div>
+          <div class="chart-box"><h3>@ produzida média por período</h3><canvas id="chartCompArroba"></canvas></div>
+        </div>
+      </div>
+
+    </div>
+
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="js/shared.js"></script>
+<script src="js/main.js"></script>
+<script src="js/pesagem.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>
